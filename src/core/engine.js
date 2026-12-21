@@ -148,9 +148,9 @@ export class SwarmEngine {
   buildIronManSuit(name) {
     const n = name.toLowerCase();
     let red = 0x9f1720, gold = 0xc99a45, dark = 0x202b36, silver = 0x9aa8b2;
-    if (n.includes("mark i")) { red = 0x665b4b; gold = 0x8c7858; dark = 0x30343a; }
-    else if (n.includes("mark ii")) { red = 0xb9c3ca; gold = 0xe0e4e7; dark = 0x4a5660; }
-    else if (n.includes("mark v")) { red = 0x9b1722; gold = 0xb9c2c9; dark = 0x252a31; }
+    if (/\\bmark i\\b/.test(n)) { red = 0x665b4b; gold = 0x8c7858; dark = 0x30343a; }
+    else if (/\\bmark ii\\b/.test(n)) { red = 0xb9c3ca; gold = 0xe0e4e7; dark = 0x4a5660; }
+    else if (/\\bmark v\\b/.test(n)) { red = 0x9b1722; gold = 0xb9c2c9; dark = 0x252a31; }
     else if (n.includes("war machine")) { red = 0x3a4653; gold = 0x9da8b2; dark = 0x161d27; silver = 0xc5cbd0; }
     else if (n.includes("iron patriot")) { red = 0x183b70; gold = 0xb9c5d3; dark = 0x8e1d2c; silver = 0xd2d7dc; }
     else if (n.includes("rescue")) { red = 0x70418e; gold = 0xc9a4e5; dark = 0x30213f; }
