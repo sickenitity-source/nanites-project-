@@ -21,6 +21,10 @@ const modifiers = ["Futuristic","Classic","Miniature","Giant","Armoured","Crysta
 const catalogue = [];
 for (let i = 0; catalogue.length < 1500; i++) {
   for (const [category, bases] of Object.entries(categories)) {
+    if (category === "ironman") {
+      for (const name of bases) catalogue.push({ category, base: name, name });
+      continue;
+    }
     const base = bases[Math.floor(i / modifiers.length) % bases.length];
     const modifier = modifiers[i % modifiers.length];
     catalogue.push({ category, base, name: modifier + " " + base });
