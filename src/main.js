@@ -55,7 +55,7 @@ $("app").innerHTML = `
         <div class="selected-blueprint"><div class="blueprint-icon">◇</div><div><small>SELECTED BLUEPRINT</small><b id="selectedName">Futuristic Sports Car</b></div><span class="selected-dot"></span></div>
         <div class="section-head"><span>CONSTRUCTION CONTROLS</span><span class="hint">03</span></div>
         <button class="action primary" id="assemble">✦ &nbsp; ASSEMBLE OBJECT</button>
-        <div class="button-row"><button class="action" id="disperse">DISPERSE</button><button class="action" id="pause">PAUSE SWARM</button></div>
+        <div class="button-row"><button class="action" id="disperse">RECALL SWARM</button><button class="action" id="pause">PAUSE SWARM</button></div>
         <button class="action subtle" id="returnAll">↶ &nbsp; RETURN DEPLOYED UNITS</button>
         <div class="section-head"><span>PARTICLE CONFIGURATION</span><span class="hint">04</span></div>
         <label class="field-label" for="particleSize">PARTICLE SCALE <b id="sizeValue">1.5×</b></label><input id="particleSize" type="range" min=".6" max="3" step=".1" value="1.5"/>
@@ -86,7 +86,7 @@ $("app").innerHTML = `
       <div class="engine-host" id="engineHost"></div>
       <div class="chamber-label"><span class="pulse"></span> CONSTRUCTION FIELD ACTIVE <small>DRAG TO ORBIT · SCROLL TO ZOOM</small></div>
       <div class="object-readout"><small>ACTIVE BLUEPRINT</small><b id="readoutName">NONE</b><span id="readoutUnits">0 UNITS DEPLOYED</span></div>
-      <div class="bottom-telemetry"><div><small>SWARM POPULATION</small><b id="telemetryCount">0</b></div><div><small>FORMATION</small><b id="formation">IDLE</b></div><div><small>VAULT INTEGRITY</small><b class="good">100%</b></div><div><small>RENDER ENGINE</small><b>THREE.JS</b></div></div>
+      <div class="bottom-telemetry"><div><small>VISIBLE MICRO BOTS</small><b id="telemetryCount">0</b></div><div><small>FORMATION</small><b id="formation">IDLE</b></div><div><small>VAULT INTEGRITY</small><b class="good">100%</b></div><div><small>RENDER ENGINE</small><b>THREE.JS</b></div></div>
     </section>
   </main>
 `;
@@ -95,7 +95,7 @@ async function boot() {
   state = await loadState();
   selectedName = state.selected || selectedName;
   commands = new CommandManager(state, next => { state = next; renderBalances(); scheduleSave(); });
-  engine = new SwarmEngine($("engineHost"));
+  engine = new SwarmEngine($("engineHost"));\n  engine.onRecallComplete = () => renderBalances();
   engine.color = state.particleColor || "cyan";
   engine.setSize(state.particleSize || 1.5);
   $("particleSize").value = state.particleSize || 1.5;
@@ -162,10 +162,10 @@ function bindUI() {
   $("withdraw").addEventListener("click", () => safe(() => { commands.withdraw($("amount").value); notify(fmt(currentAmount) + " units transferred to Active Vault."); }));
   $("reserve").addEventListener("click", () => safe(() => { commands.reserve($("reserveAmount").value); notify("Units secured in Reserved Vault."); }));
   $("release").addEventListener("click", () => safe(() => { commands.release($("releaseAmount").value); notify("Reserved units released to Active Vault."); }));
-  $("recover").addEventListener("click", () => safe(() => { commands.recover(); notify("Active swarm transferred to Recovery Vault."); engine.showVault(); $("formation").textContent = "RECOVERED"; }));
+  $("recover").addEventListener("click", () => safe(() => { commands.recover(); notify("Recall initiated. Active units transferred to Recovery Vault."); engine.recall(); $("formation").textContent = "RECALLING"; $("readoutUnits").textContent = "RECALLING TO VAULT"; }));
   $("returnRecovery").addEventListener("click", () => safe(() => { const n = state.recovery; commands.transact("Returned " + fmt(n) + " recovery units to Main Vault", s => { s.main += s.recovery; s.recovery = 0; }); notify("Recovery Vault returned to Main Vault."); }));
   $("returnAll").addEventListener("click", () => safe(() => { commands.returnAll(); engine.showVault(); $("formation").textContent = "IDLE"; $("readoutName").textContent = "NONE"; notify("All deployed and recovered units returned to Main Vault."); }));
-  $("disperse").addEventListener("click", () => safe(() => { commands.recover(); engine.showVault(); $("formation").textContent = "DISPERSED"; notify("Swarm dispersed safely into Recovery Vault."); }));
+  $("disperse").addEventListener("click", () => safe(() => { commands.recover(); engine.recall(); $("formation").textContent = "RECALLING"; $("readoutUnits").textContent = "RECALLING TO VAULT"; notify("Swarm recall initiated. Units are returning to the vault."); }));
   $("assemble").addEventListener("click", () => safe(() => {
     if (!state.active) throw new Error("Withdraw units to Active Vault before assembly.");
     const count = engine.construct(selectedName, Math.min(state.active, 30000));
@@ -178,7 +178,7 @@ function bindUI() {
   $("particleSize").addEventListener("input", e => { engine.setSize(e.target.value); $("sizeValue").textContent = Number(e.target.value).toFixed(1) + "×"; state.particleSize = Number(e.target.value); scheduleSave(); });
   document.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-color]").forEach(x => x.classList.remove("active")); b.classList.add("active");
-    state.particleColor = b.dataset.color; engine.color = b.dataset.color; if (engine.swarm) { engine.clearForm(); engine.construct(selectedName, Math.min(state.active, 30000)); engine.currentName = selectedName; } scheduleSave();
+    state.particleColor = b.dataset.color; engine.color = b.dataset.color; if (engine.swarm) { engine.setColor(b.dataset.color); engine.currentName = selectedName; } scheduleSave();
   }));
   document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-mode]").forEach(x => x.classList.remove("active")); b.classList.add("active");
