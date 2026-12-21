@@ -14,7 +14,8 @@ const categories = {
   technology: ["Robot","Android","Computer","Laptop","Smartphone","Drone","Mechanical Arm","Engine","Circuit Board","Server Rack","Artificial Heart","Microchip","Satellite Dish","Power Core","Exoskeleton"],
   fantasy: ["Magic Sword","Shield","Dragon Egg","Wizard Tower","Flying Ship","Crystal Staff","Fantasy Castle","Golem","Fairy House","Treasure Chest","Magic Portal","Ancient Relic","Fantasy Helmet","Phoenix Statue","Mythical Beast"],
   objects: ["Chair","Table","Clock","Lamp","Camera","Globe","Key","Crown","Ring","Bottle","Vase","Book","Glasses","Guitar","Chess Piece"],
-  abstract: ["Geometric Sphere","Torus Structure","Molecular Chain","Crystal Formation","Helix","Floating Rings","Energy Core","Fractal Sculpture","Polyhedron","Mechanical Sculpture","Orbital Structure","Knot","Lattice","Prism","Infinity Loop"]
+  abstract: ["Geometric Sphere","Torus Structure","Molecular Chain","Crystal Formation","Helix","Floating Rings","Energy Core","Fractal Sculpture","Polyhedron","Mechanical Sculpture","Orbital Structure","Knot","Lattice","Prism","Infinity Loop"],
+  ironman: ["Mark I Prototype","Mark II Silver","Mark III Classic Red Gold","Mark IV Red Gold","Mark V Suitcase Armor","Mark VI Triangle Reactor","Mark VII Avengers Armor","Mark XLII Modular Armor","Mark XLIII Age of Ultron","Mark XLIV Hulkbuster","Mark XLV Ultron Prime","Mark XLVI Civil War","Mark XLVII Homecoming","Mark L Bleeding Edge","Mark LXXXV Endgame","War Machine Armor","Iron Patriot Armor","Rescue Armor"]
 };
 const modifiers = ["Futuristic","Classic","Miniature","Giant","Armoured","Crystal","Transparent","Mechanical","Cybernetic","Ancient","Advanced","Elegant","Heavy Duty","Lightweight","Stealth","Golden","Silver","Neon","Quantum","Alien","Industrial","Organic","Sculpted","Floating","Reinforced","Modular","High-Tech","Retro","Experimental","Royal"];
 const catalogue = [];
@@ -143,7 +144,7 @@ function renderCatalogue() {
   $("blueprints").innerHTML = visibleItems.slice(0, 100).map((item, i) => `<button class="blueprint-item ${item.name === selectedName ? "chosen" : ""}" data-index="${i}"><span class="bp-glyph">${glyph(item.category)}</span><span>${escapeHTML(item.name)}</span><small>${item.category.toUpperCase()}</small></button>`).join("") || '<div class="empty">No matching blueprints.</div>';
   $("blueprints").querySelectorAll(".blueprint-item").forEach(btn => btn.addEventListener("click", () => selectBlueprint(visibleItems[Number(btn.dataset.index)])));
 }
-function glyph(category) { return ({vehicles:"▰",space:"◌",nature:"✿",animals:"⌁",architecture:"⌂",technology:"⌘",fantasy:"✧",objects:"◇",abstract:"◈"})[category] || "◇"; }
+function glyph(category) { return ({vehicles:"▰",space:"◌",nature:"✿",animals:"⌁",architecture:"⌂",technology:"⌘",fantasy:"✧",objects:"◇",abstract:"◈",ironman:"⬡"})[category] || "◇"; }
 function selectBlueprint(item) {
   if (!item) return;
   selectedName = item.name;
