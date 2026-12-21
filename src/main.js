@@ -17,7 +17,15 @@ const categories = {
   abstract: ["Geometric Sphere","Torus Structure","Molecular Chain","Crystal Formation","Helix","Floating Rings","Energy Core","Fractal Sculpture","Polyhedron","Mechanical Sculpture","Orbital Structure","Knot","Lattice","Prism","Infinity Loop"]
 };
 const modifiers = ["Futuristic","Classic","Miniature","Giant","Armoured","Crystal","Transparent","Mechanical","Cybernetic","Ancient","Advanced","Elegant","Heavy Duty","Lightweight","Stealth","Golden","Silver","Neon","Quantum","Alien","Industrial","Organic","Sculpted","Floating","Reinforced","Modular","High-Tech","Retro","Experimental","Royal"];
-const catalogue = Object.entries(categories).flatMap(([category, bases]) => bases.flatMap(base => modifiers.map(modifier => ({ category, base, name: modifier + " " + base })))).slice(0, 1500);
+const catalogue = [];
+for (let i = 0; catalogue.length < 1500; i++) {
+  for (const [category, bases] of Object.entries(categories)) {
+    const base = bases[Math.floor(i / modifiers.length) % bases.length];
+    const modifier = modifiers[i % modifiers.length];
+    catalogue.push({ category, base, name: modifier + " " + base });
+    if (catalogue.length >= 1500) break;
+  }
+}
 let state, commands, engine, currentAmount = 2500, selectedName = "Futuristic Sports Car", filterCategory = "all", visibleItems = [];
 let saveTimer;
 
@@ -85,8 +93,14 @@ $("app").innerHTML = `
 
 async function boot() {
   state = await loadState();
+  selectedName = state.selected || selectedName;
   commands = new CommandManager(state, next => { state = next; renderBalances(); scheduleSave(); });
   engine = new SwarmEngine($("engineHost"));
+  engine.color = state.particleColor || "cyan";
+  engine.setSize(state.particleSize || 1.5);
+  $("particleSize").value = state.particleSize || 1.5;
+  $("sizeValue").textContent = Number(state.particleSize || 1.5).toFixed(1) + "×";
+  document.querySelectorAll("[data-color]").forEach(b => b.classList.toggle("active", b.dataset.color === (state.particleColor || "cyan")));
   bindUI();
   renderBalances();
   renderCatalogue();
