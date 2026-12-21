@@ -265,7 +265,7 @@ export class SwarmEngine {
       positions[i * 3] = starts[i * 3]; positions[i * 3 + 1] = starts[i * 3 + 1]; positions[i * 3 + 2] = starts[i * 3 + 2];
     }
     const botGeometry = new THREE.IcosahedronGeometry(1, 1);
-    const botMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.88, roughness: 0.19, emissive: 0x073b50, emissiveIntensity: 0.32, vertexColors: true });
+    const botMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.88, roughness: 0.19, emissive: 0x073b50, emissiveIntensity: 0.32 });
     const bots = new THREE.InstancedMesh(botGeometry, botMaterial, count);
     bots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const coreGeometry = new THREE.SphereGeometry(1, 8, 6);
