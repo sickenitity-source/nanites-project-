@@ -214,8 +214,10 @@ export class SwarmEngine {
     const targets = new Float32Array(count * 3);
     const point = new THREE.Vector3();
     for (let i = 0; i < count; i++) {
-      const sampler = samplers[Math.floor(Math.random() * samplers.length)];
-      sampler.sample(point);
+      const index = Math.floor(Math.random() * samplers.length);
+      const mesh = meshes[index];
+      samplers[index].sample(point);
+      mesh.localToWorld(point);
       group.worldToLocal(point);
       targets[i * 3] = point.x;
       targets[i * 3 + 1] = point.y;
@@ -226,7 +228,7 @@ export class SwarmEngine {
 
   construct(name, requestedCount = 1800) {
     this.clearForm();
-    const count = Math.max(120, Math.min(6000, Math.floor(requestedCount)));
+    const count = Math.max(1, Math.min(6000, Math.floor(requestedCount)));
     const form = this.buildShape(name);
     this.form = form;
     const targets = this.surfaceTargets(form, count);
@@ -251,7 +253,7 @@ export class SwarmEngine {
     }));
     this.swarm = points; this.scene.add(points);
     form.visible = false; this.scene.add(form);
-    this.count = count; this.progress = 0; this.paused = false;
+    this.count = count; this.currentName = name; this.progress = 0; this.paused = false;
     this.vault.visible = false;
     return count;
   }
@@ -282,7 +284,7 @@ export class SwarmEngine {
 
   setColor(color) { this.color = color; if (this.swarm) this.construct(this.currentName || "Object", this.count); }
   setSize(size) { this.size = Number(size); if (this.swarm) this.swarm.material.size = 0.075 * this.size; }
-  setMode(mode) { this.mode = mode; if (this.swarm) this.swarm.material.opacity = mode === "wireframe" ? 0.55 : 0.98; }
+  setMode(mode) { this.mode = mode; if (this.form) { this.form.visible = mode !== "particles" && this.progress >= 1; this.form.traverse(o => { if (o.isMesh) o.material.wireframe = mode === "wireframe"; }); } if (this.swarm) { this.swarm.visible = mode !== "solid" && mode !== "wireframe"; this.swarm.material.opacity = 0.98; } }
   pause() { this.paused = !this.paused; return this.paused; }
 
   resize() {
@@ -303,7 +305,7 @@ export class SwarmEngine {
       }
       a.needsUpdate = true;
     }
-    if (this.form && this.progress >= 1) this.form.visible = this.mode === "solid";
+    if (this.form && this.progress >= 1) { this.form.visible = this.mode !== "particles"; if (this.swarm) this.swarm.visible = this.mode === "particles"; }
     if (this.vault?.visible) this.vault.rotation.y += dt * 0.06;
     this.controls.update(); this.renderer.render(this.scene, this.camera);
   }
