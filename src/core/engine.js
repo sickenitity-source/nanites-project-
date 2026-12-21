@@ -99,6 +99,25 @@ export class SwarmEngine {
     return new THREE.CanvasTexture(c);
   }
 
+  makeMicrobotTexture() {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d");
+    const g = x.createRadialGradient(23, 19, 2, 32, 32, 31);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.16, "rgba(220,250,255,1)");
+    g.addColorStop(0.34, "rgba(105,205,225,0.98)");
+    g.addColorStop(0.55, "rgba(35,105,130,0.96)");
+    g.addColorStop(0.78, "rgba(8,28,48,0.92)");
+    g.addColorStop(0.91, "rgba(80,225,255,0.9)");
+    g.addColorStop(1, "rgba(10,35,55,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    const glint = x.createRadialGradient(19, 16, 0, 19, 16, 10);
+    glint.addColorStop(0, "rgba(255,255,255,0.95)");
+    glint.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = glint; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+
   material() {
     const color = PALETTE[this.color] ?? PALETTE.cyan;
     return new THREE.MeshStandardMaterial({ color, metalness: 0.42, roughness: 0.28, emissive: color, emissiveIntensity: 0.12 });
@@ -228,7 +247,7 @@ export class SwarmEngine {
 
   construct(name, requestedCount = 1800) {
     this.clearForm();
-    const count = Math.max(1, Math.min(12000, Math.floor(requestedCount)));
+    const count = Math.max(1, Math.min(30000, Math.floor(requestedCount)));
     const form = this.buildShape(name);
     this.form = form;
     const targets = this.surfaceTargets(form, count);
@@ -248,8 +267,8 @@ export class SwarmEngine {
     geometry.setAttribute("target", new THREE.BufferAttribute(targets, 3));
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-      map: this.makeGlowTexture(), size: 0.075 * this.size, vertexColors: true,
-      transparent: true, opacity: 0.98, depthWrite: false, blending: THREE.AdditiveBlending
+      map: this.makeMicrobotTexture(), size: 0.115 * this.size, vertexColors: true,
+      transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.NormalBlending
     }));
     this.swarm = points; this.scene.add(points);
     form.visible = false; this.scene.add(form);
@@ -283,7 +302,7 @@ export class SwarmEngine {
   }
 
   setColor(color) { this.color = color; if (this.swarm) this.construct(this.currentName || "Object", this.count); }
-  setSize(size) { this.size = Number(size); if (this.swarm) this.swarm.material.size = 0.075 * this.size; }
+  setSize(size) { this.size = Number(size); if (this.swarm) this.swarm.material.size = 0.115 * this.size; }
   setMode(mode) { this.mode = mode; if (this.form) { this.form.visible = mode !== "particles" && this.progress >= 1; this.form.traverse(o => { if (o.isMesh) o.material.wireframe = mode === "wireframe"; }); } if (this.swarm) { this.swarm.visible = mode !== "solid" && mode !== "wireframe"; this.swarm.material.opacity = 0.98; } }
   pause() { this.paused = !this.paused; return this.paused; }
 
