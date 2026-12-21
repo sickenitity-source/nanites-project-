@@ -134,8 +134,78 @@ export class SwarmEngine {
   torus(g, x, y, z, r, t, rx = 0) { return this.mesh(new THREE.TorusGeometry(r, t, 12, 48), g, x, y, z, 1, 1, 1, rx); }
   cone(g, x, y, z, r, h, rx = 0) { return this.mesh(new THREE.ConeGeometry(r, h, 24), g, x, y, z, 1, 1, 1, rx); }
 
+  armorPart(group, geometry, x, y, z, sx, sy, sz, color, glow = false) {
+    const material = new THREE.MeshStandardMaterial({
+      color, metalness: 0.86, roughness: 0.23,
+      emissive: glow ? color : 0x000000, emissiveIntensity: glow ? 1.35 : 0
+    });
+    const part = new THREE.Mesh(geometry, material);
+    part.position.set(x, y, z); part.scale.set(sx, sy, sz);
+    part.castShadow = true; part.receiveShadow = true; group.add(part);
+    return part;
+  }
+
+  buildIronManSuit(name) {
+    const n = name.toLowerCase();
+    let red = 0x9f1720, gold = 0xc99a45, dark = 0x202b36, silver = 0x9aa8b2;
+    if (n.includes("mark i")) { red = 0x665b4b; gold = 0x8c7858; dark = 0x30343a; }
+    else if (n.includes("mark ii")) { red = 0xb9c3ca; gold = 0xe0e4e7; dark = 0x4a5660; }
+    else if (n.includes("mark v")) { red = 0x9b1722; gold = 0xb9c2c9; dark = 0x252a31; }
+    else if (n.includes("war machine")) { red = 0x3a4653; gold = 0x9da8b2; dark = 0x161d27; silver = 0xc5cbd0; }
+    else if (n.includes("iron patriot")) { red = 0x183b70; gold = 0xb9c5d3; dark = 0x8e1d2c; silver = 0xd2d7dc; }
+    else if (n.includes("rescue")) { red = 0x70418e; gold = 0xc9a4e5; dark = 0x30213f; }
+    else if (n.includes("hulkbuster")) { red = 0x9d2528; gold = 0xe0a83d; dark = 0x3b2524; }
+    else if (n.includes("mark xlvi")) { red = 0x741820; gold = 0x9a7b40; dark = 0x171b23; }
+    else if (n.includes("mark lxxxv")) { red = 0x9c2026; gold = 0xd8b15a; dark = 0x22252d; }
+
+    const g = new THREE.Group();
+    const box = (x,y,z,sx,sy,sz,c) => this.armorPart(g,new THREE.BoxGeometry(1,1,1),x,y,z,sx,sy,sz,c);
+    const orb = (x,y,z,sx,sy,sz,c) => this.armorPart(g,new THREE.SphereGeometry(1,24,16),x,y,z,sx,sy,sz,c);
+    const cyl = (x,y,z,r,h,c,rx=0) => {
+      const p=this.armorPart(g,new THREE.CylinderGeometry(r,r,h,20),x,y,z,1,1,1,c);
+      p.rotation.x=rx; return p;
+    };
+    const bulky = n.includes("hulkbuster") ? 1.42 : n.includes("mark i") ? 1.12 : 1;
+    // Torso, chest plates and glowing arc reactor.
+    box(0,0.48,0,1.02*bulky,1.12,0.52*bulky,dark);
+    orb(0,0.63,0.02,0.57*bulky,0.67,0.32*bulky,red);
+    orb(0,0.63,0.31,0.18,0.18,0.055,0x8defff);
+    const reactorRing=this.armorPart(g,new THREE.TorusGeometry(0.2,0.035,10,40),0,0.63,0.34,1,1,1,0xb7f8ff,true);
+    reactorRing.rotation.x=0;
+    box(0,1.13,0,0.72,0.2,0.43,gold);
+    // Helmet with faceplate and eye slits.
+    orb(0,1.62,0,0.39,0.48,0.36,red);
+    box(0,1.57,0.315,0.48,0.31,0.09,gold);
+    box(-0.13,1.68,0.37,0.13,0.035,0.025,0xbffaff);
+    box(0.13,1.68,0.37,0.13,0.035,0.025,0xbffaff);
+    // Shoulder caps, upper arms, forearms and palms.
+    for (const side of [-1,1]) {
+      orb(side*0.72,1.02,0,0.34*bulky,0.32,0.34*bulky,gold);
+      box(side*0.83,0.55,0,0.3*bulky,0.62,0.34*bulky,red);
+      orb(side*0.85,0.1,0.02,0.25*bulky,0.32,0.28*bulky,gold);
+      box(side*0.86,-0.18,0.02,0.32*bulky,0.42,0.34*bulky,red);
+      orb(side*0.86,-0.47,0.12,0.22,0.2,0.22,gold);
+      // Leg armour and boots.
+      box(side*0.3,-0.55,0,0.43*bulky,0.7,0.43*bulky,red);
+      orb(side*0.3,-0.95,0.02,0.24*bulky,0.35,0.27*bulky,gold);
+      box(side*0.3,-1.25,0.1,0.42*bulky,0.28,0.62*bulky,red);
+      // Gold knee plates and small mechanical joints.
+      orb(side*0.3,-0.82,0.25,0.18,0.16,0.08,gold);
+      cyl(side*0.86,-0.02,0.02,0.12,0.22,dark,Math.PI/2);
+    }
+    // Back-mounted stabilizers and palm repulsors.
+    box(0,0.62,-0.34,0.72,0.7,0.18,dark);
+    for (const side of [-1,1]) {
+      orb(side*0.86,-0.48,0.3,0.11,0.11,0.035,0x9df4ff);
+      box(side*0.43,1.35,-0.05,0.12,0.38,0.28,gold);
+    }
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    return g;
+  }
+
   buildShape(name) {
     const g = new THREE.Group(), n = name.toLowerCase();
+    if (/iron man|mark |hulkbuster|war machine|iron patriot|rescue armor/.test(n)) return this.buildIronManSuit(name);
     if (/car|truck|bus|train|vehicle/.test(n)) {
       this.box(g, 0, -0.05, 0, 3.3, 0.62, 1.35);
       this.box(g, -0.25, 0.48, 0, 1.65, 0.68, 1.08);
@@ -231,6 +301,7 @@ export class SwarmEngine {
     if (!meshes.length) return new Float32Array(count * 3);
     const samplers = meshes.map(mesh => new MeshSurfaceSampler(mesh).build());
     const targets = new Float32Array(count * 3);
+    const sampledColors = new Float32Array(count * 3);
     const point = new THREE.Vector3();
     for (let i = 0; i < count; i++) {
       const index = Math.floor(Math.random() * samplers.length);
@@ -241,8 +312,13 @@ export class SwarmEngine {
       targets[i * 3] = point.x;
       targets[i * 3 + 1] = point.y;
       targets[i * 3 + 2] = point.z;
+      const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const color = material?.color || new THREE.Color(PALETTE[this.color] ?? PALETTE.cyan);
+      sampledColors[i * 3] = color.r;
+      sampledColors[i * 3 + 1] = color.g;
+      sampledColors[i * 3 + 2] = color.b;
     }
-    return targets;
+    return { targets, colors: sampledColors };
   }
 
 
@@ -251,17 +327,20 @@ export class SwarmEngine {
     const count = Math.max(1, Math.min(30000, Math.floor(requestedCount)));
     const form = this.buildShape(name);
     this.form = form;
-    const targets = this.surfaceTargets(form, count);
+    const sampled = this.surfaceTargets(form, count);
+    const targets = sampled.targets;
     const starts = new Float32Array(count * 3), phases = new Float32Array(count);
-    const colors = new Float32Array(count * 3), positions = new Float32Array(count * 3);
+    const colors = sampled.colors, positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2, radius = 3.2 + Math.random() * 2.2;
       starts[i * 3] = Math.cos(angle) * radius;
       starts[i * 3 + 1] = (Math.random() - 0.5) * 5.4;
       starts[i * 3 + 2] = Math.sin(angle) * radius;
       phases[i] = Math.random() * Math.PI * 2;
-      const color = this.color === "rainbow" ? new THREE.Color().setHSL(i / count, 0.82, 0.68) : new THREE.Color(PALETTE[this.color] ?? PALETTE.cyan);
-      colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
+      if (this.color === "rainbow") {
+        const color = new THREE.Color().setHSL(i / count, 0.82, 0.68);
+        colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
+      }
       positions[i * 3] = starts[i * 3]; positions[i * 3 + 1] = starts[i * 3 + 1]; positions[i * 3 + 2] = starts[i * 3 + 2];
     }
     const botGeometry = new THREE.IcosahedronGeometry(1, 1);
