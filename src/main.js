@@ -86,7 +86,7 @@ $("app").innerHTML = `
       <div class="engine-host" id="engineHost"></div>
       <div class="chamber-label"><span class="pulse"></span> CONSTRUCTION FIELD ACTIVE <small>DRAG TO ORBIT · SCROLL TO ZOOM</small></div>
       <div class="object-readout"><small>ACTIVE BLUEPRINT</small><b id="readoutName">NONE</b><span id="readoutUnits">0 UNITS DEPLOYED</span></div>
-      <div class="bottom-telemetry"><div><small>VISIBLE MICRO BOTS</small><b id="telemetryCount">0</b></div><div><small>FORMATION</small><b id="formation">IDLE</b></div><div><small>VAULT INTEGRITY</small><b class="good">100%</b></div><div><small>RENDER ENGINE</small><b>THREE.JS</b></div></div>
+      <div class="bottom-telemetry"><div><small>VISIBLE MICRO BOTS</small><b id="telemetryCount">0</b></div><div><small>FORMATION</small><b id="formation">IDLE</b></div><div><small>FABRICATION</small><b id="progressReadout">0%</b></div><div><small>VAULT INTEGRITY</small><b class="good">100%</b></div><div><small>RENDER ENGINE</small><b>THREE.JS</b></div></div>
     </section>
   </main>
 `;
@@ -96,7 +96,8 @@ async function boot() {
   selectedName = state.selected || selectedName;
   commands = new CommandManager(state, next => { state = next; renderBalances(); scheduleSave(); });
   engine = new SwarmEngine($("engineHost"));
-  engine.onRecallComplete = () => renderBalances();
+  engine.onRecallComplete = () => { $("progressReadout").textContent = "0%"; renderBalances(); };
+  engine.onProgress = (progress, mode) => { $("progressReadout").textContent = Math.round(progress * 100) + "%"; if (mode === "formed") $("formation").textContent = "FORMED"; else if (mode === "assemble") $("formation").textContent = "FORMING"; else if (mode === "recall") $("formation").textContent = "RECALLING"; };
   engine.color = state.particleColor || "cyan";
   engine.setSize(state.particleSize || 1.5);
   $("particleSize").value = state.particleSize || 1.5;
