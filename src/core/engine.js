@@ -367,6 +367,7 @@ export class SwarmEngine {
           if (this.cores) this.cores.visible = this.mode === "particles";
         }
       }
+      if (typeof this.onProgress === "function") this.onProgress(this.progress, this.motionMode);
     }
     if (this.vault?.visible) this.vault.rotation.y += dt * 0.06;
     this.controls.update(); this.renderer.render(this.scene, this.camera);
