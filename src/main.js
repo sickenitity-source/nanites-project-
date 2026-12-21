@@ -95,7 +95,8 @@ async function boot() {
   state = await loadState();
   selectedName = state.selected || selectedName;
   commands = new CommandManager(state, next => { state = next; renderBalances(); scheduleSave(); });
-  engine = new SwarmEngine($("engineHost"));\n  engine.onRecallComplete = () => renderBalances();
+  engine = new SwarmEngine($("engineHost"));
+  engine.onRecallComplete = () => renderBalances();
   engine.color = state.particleColor || "cyan";
   engine.setSize(state.particleSize || 1.5);
   $("particleSize").value = state.particleSize || 1.5;
