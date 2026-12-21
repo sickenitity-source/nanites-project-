@@ -111,7 +111,7 @@ async function boot() {
   setInterval(() => $("clock").textContent = new Date().toLocaleTimeString(), 1000);
   if (state.active > 0) {
     $("telemetryCount").textContent = fmt(state.active);
-    $("readoutUnits").textContent = fmt(state.active) + " UNITS DEPLOYED";
+    $("readoutUnits").textContent = fmt(Math.min(state.active, 12000)) + " VISIBLE / " + fmt(state.active) + " ACTIVE UNITS";
   }
   notify("Vault online. Select a blueprint to begin.");
 }
@@ -168,11 +168,11 @@ function bindUI() {
   $("disperse").addEventListener("click", () => safe(() => { commands.recover(); engine.showVault(); $("formation").textContent = "DISPERSED"; notify("Swarm dispersed safely into Recovery Vault."); }));
   $("assemble").addEventListener("click", () => safe(() => {
     if (!state.active) throw new Error("Withdraw units to Active Vault before assembly.");
-    const count = engine.construct(selectedName, Math.min(state.active, 3200));
+    const count = engine.construct(selectedName, Math.min(state.active, 12000));
     engine.currentName = selectedName;
     $("formation").textContent = "FORMING";
     $("readoutName").textContent = selectedName.toUpperCase();
-    notify("Assembly sequence started. " + fmt(count) + " visible nanites represent the active swarm.");
+    notify("Assembly started: " + fmt(count) + " particles rendered for " + fmt(state.active) + " active units.");
   }));
   $("pause").addEventListener("click", () => { const paused = engine.pause(); $("pause").textContent = paused ? "RESUME SWARM" : "PAUSE SWARM"; $("formation").textContent = paused ? "PAUSED" : "ACTIVE"; });
   $("particleSize").addEventListener("input", e => { engine.setSize(e.target.value); $("sizeValue").textContent = Number(e.target.value).toFixed(1) + "×"; state.particleSize = Number(e.target.value); scheduleSave(); });
