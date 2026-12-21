@@ -111,7 +111,7 @@ async function boot() {
   setInterval(() => $("clock").textContent = new Date().toLocaleTimeString(), 1000);
   if (state.active > 0) {
     $("telemetryCount").textContent = fmt(state.active);
-    $("readoutUnits").textContent = fmt(Math.min(state.active, 12000)) + " VISIBLE / " + fmt(state.active) + " ACTIVE UNITS";
+    $("readoutUnits").textContent = fmt(Math.min(state.active, 30000)) + " VISIBLE / " + fmt(state.active) + " ACTIVE UNITS";
   }
   notify("Vault online. Select a blueprint to begin.");
 }
@@ -128,7 +128,7 @@ function renderBalances() {
   for (const [id, key] of [["mainBalance","main"],["activeBalance","active"],["reservedBalance","reserved"],["vMain","main"],["vActive","active"],["vReserved","reserved"],["vRecovery","recovery"]]) $(id).textContent = fmt(state[key]);
   $("integrity").textContent = fmt(state.main + state.active + state.reserved + state.recovery) + " / 10,000,000";
   $("telemetryCount").textContent = fmt(state.active);
-  $("readoutUnits").textContent = fmt(state.active) + " UNITS DEPLOYED";
+  $("readoutUnits").textContent = engine?.swarm ? fmt(engine.count) + " MICRO BOTS VISIBLE / " + fmt(state.active) + " ACTIVE" : "NOT ASSEMBLED / " + fmt(state.active) + " ACTIVE";
   $("logs").innerHTML = state.history.slice().reverse().slice(0, 40).map(x => `<div class="log-entry"><i></i><div><b>${escapeHTML(x.label)}</b><small>${new Date(x.time).toLocaleString()}</small></div></div>`).join("") || '<div class="empty">No transactions recorded yet.</div>';
 }
 function renderLogs() { renderBalances(); }
@@ -168,17 +168,17 @@ function bindUI() {
   $("disperse").addEventListener("click", () => safe(() => { commands.recover(); engine.showVault(); $("formation").textContent = "DISPERSED"; notify("Swarm dispersed safely into Recovery Vault."); }));
   $("assemble").addEventListener("click", () => safe(() => {
     if (!state.active) throw new Error("Withdraw units to Active Vault before assembly.");
-    const count = engine.construct(selectedName, Math.min(state.active, 12000));
+    const count = engine.construct(selectedName, Math.min(state.active, 30000));
     engine.currentName = selectedName;
     $("formation").textContent = "FORMING";
     $("readoutName").textContent = selectedName.toUpperCase();
-    notify("Assembly started: " + fmt(count) + " particles rendered for " + fmt(state.active) + " active units.");
+    notify("Assembly started: " + fmt(count) + " microbots forming the object. " + fmt(state.active) + " units in Active Vault.");
   }));
   $("pause").addEventListener("click", () => { const paused = engine.pause(); $("pause").textContent = paused ? "RESUME SWARM" : "PAUSE SWARM"; $("formation").textContent = paused ? "PAUSED" : "ACTIVE"; });
   $("particleSize").addEventListener("input", e => { engine.setSize(e.target.value); $("sizeValue").textContent = Number(e.target.value).toFixed(1) + "×"; state.particleSize = Number(e.target.value); scheduleSave(); });
   document.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-color]").forEach(x => x.classList.remove("active")); b.classList.add("active");
-    state.particleColor = b.dataset.color; engine.color = b.dataset.color; if (engine.swarm) { engine.clearForm(); engine.construct(selectedName, Math.min(state.active, 3200)); engine.currentName = selectedName; } scheduleSave();
+    state.particleColor = b.dataset.color; engine.color = b.dataset.color; if (engine.swarm) { engine.clearForm(); engine.construct(selectedName, Math.min(state.active, 30000)); engine.currentName = selectedName; } scheduleSave();
   }));
   document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-mode]").forEach(x => x.classList.remove("active")); b.classList.add("active");
