@@ -245,65 +245,91 @@ export class SwarmEngine {
     return targets;
   }
 
+
   construct(name, requestedCount = 1800) {
     this.clearForm();
     const count = Math.max(1, Math.min(30000, Math.floor(requestedCount)));
     const form = this.buildShape(name);
     this.form = form;
     const targets = this.surfaceTargets(form, count);
-    const start = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
+    const starts = new Float32Array(count * 3), phases = new Float32Array(count);
+    const colors = new Float32Array(count * 3), positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      const r = 2.6 + Math.random() * 2.8, a = Math.random() * Math.PI * 2;
-      start[i * 3] = Math.cos(a) * r;
-      start[i * 3 + 1] = (Math.random() - 0.5) * 5;
-      start[i * 3 + 2] = Math.sin(a) * r;
-      const hue = this.color === "rainbow" ? (i / count) : null;
-      const c = hue === null ? new THREE.Color(PALETTE[this.color] ?? PALETTE.cyan) : new THREE.Color().setHSL(hue, 0.85, 0.65);
-      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+      const angle = Math.random() * Math.PI * 2, radius = 3.2 + Math.random() * 2.2;
+      starts[i * 3] = Math.cos(angle) * radius;
+      starts[i * 3 + 1] = (Math.random() - 0.5) * 5.4;
+      starts[i * 3 + 2] = Math.sin(angle) * radius;
+      phases[i] = Math.random() * Math.PI * 2;
+      const color = this.color === "rainbow" ? new THREE.Color().setHSL(i / count, 0.82, 0.68) : new THREE.Color(PALETTE[this.color] ?? PALETTE.cyan);
+      colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
+      positions[i * 3] = starts[i * 3]; positions[i * 3 + 1] = starts[i * 3 + 1]; positions[i * 3 + 2] = starts[i * 3 + 2];
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(start, 3));
-    geometry.setAttribute("target", new THREE.BufferAttribute(targets, 3));
-    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-      map: this.makeMicrobotTexture(), size: 0.115 * this.size, vertexColors: true,
-      transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.NormalBlending
-    }));
-    this.swarm = points; this.scene.add(points);
-    form.visible = false; this.scene.add(form);
-    this.count = count; this.currentName = name; this.progress = 0; this.paused = false;
-    this.vault.visible = false;
+    const botGeometry = new THREE.IcosahedronGeometry(1, 1);
+    const botMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.88, roughness: 0.19, emissive: 0x073b50, emissiveIntensity: 0.32, vertexColors: true });
+    const bots = new THREE.InstancedMesh(botGeometry, botMaterial, count);
+    bots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const coreGeometry = new THREE.SphereGeometry(1, 8, 6);
+    const cores = new THREE.InstancedMesh(coreGeometry, new THREE.MeshBasicMaterial({ color: 0x9cf7ff }), count);
+    cores.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.swarm = bots; this.cores = cores;
+    this.targets = targets; this.starts = starts; this.positions = positions; this.phases = phases;
+    this.count = count; this.currentName = name; this.progress = 0; this.paused = false; this.motionMode = "assemble";
+    const dummy = new THREE.Object3D(), radius = 0.057 * this.size;
+    for (let i = 0; i < count; i++) {
+      bots.setColorAt(i, new THREE.Color(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]));
+      dummy.position.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+      dummy.rotation.set(phases[i], phases[i] * 0.7, phases[i] * 0.3);
+      dummy.scale.setScalar(radius); dummy.updateMatrix(); bots.setMatrixAt(i, dummy.matrix);
+      dummy.scale.setScalar(radius * 0.34); dummy.updateMatrix(); cores.setMatrixAt(i, dummy.matrix);
+    }
+    bots.instanceMatrix.needsUpdate = true; cores.instanceMatrix.needsUpdate = true;
+    this.scene.add(bots, cores);
+    form.visible = false; this.scene.add(form); this.vault.visible = false;
     return count;
   }
 
   clearForm() {
-    if (this.swarm) {
-      this.scene.remove(this.swarm);
-      this.swarm.geometry.dispose(); this.swarm.material.dispose(); this.swarm = null;
-    }
+    if (this.swarm) { this.scene.remove(this.swarm); this.swarm.geometry.dispose(); this.swarm.material.dispose(); this.swarm = null; }
+    if (this.cores) { this.scene.remove(this.cores); this.cores.geometry.dispose(); this.cores.material.dispose(); this.cores = null; }
     if (this.form) {
       this.scene.remove(this.form);
       this.form.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
       this.form = null;
     }
+    this.targets = this.starts = this.positions = this.phases = null;
+    this.count = 0;
   }
 
-  disperse() {
-    if (!this.swarm) return;
-    this.progress = 0; this.paused = false;
-    const a = this.swarm.geometry.attributes.position;
-    const t = this.swarm.geometry.attributes.target;
-    for (let i = 0; i < a.count; i++) {
-      a.setXYZ(i, t.getX(i), t.getY(i), t.getZ(i));
+  updateBotMatrices() {
+    if (!this.swarm || !this.cores || !this.positions) return;
+    const dummy = new THREE.Object3D(), radius = 0.057 * this.size;
+    for (let i = 0; i < this.count; i++) {
+      const k = i * 3, phase = this.phases[i];
+      dummy.position.set(this.positions[k], this.positions[k + 1], this.positions[k + 2]);
+      dummy.rotation.set(phase + this.progress, phase * 0.7 + this.progress * 0.6, phase * 0.3);
+      dummy.scale.setScalar(radius); dummy.updateMatrix(); this.swarm.setMatrixAt(i, dummy.matrix);
+      dummy.scale.setScalar(radius * 0.34); dummy.updateMatrix(); this.cores.setMatrixAt(i, dummy.matrix);
     }
-    a.needsUpdate = true;
-    this.progress = 1;
+    this.swarm.instanceMatrix.needsUpdate = true; this.cores.instanceMatrix.needsUpdate = true;
   }
+
+  recall() {
+    if (!this.swarm) { this.showVault(); return; }
+    for (let i = 0; i < this.count; i++) {
+      const angle = Math.random() * Math.PI * 2, radius = Math.random() * 2;
+      this.targets[i * 3] = Math.cos(angle) * radius;
+      this.targets[i * 3 + 1] = (Math.random() - 0.5) * 1.8;
+      this.targets[i * 3 + 2] = Math.sin(angle) * radius * 0.75;
+    }
+    this.progress = 0; this.motionMode = "recall"; this.paused = false;
+    if (this.form) this.form.visible = false;
+  }
+
+  disperse() { this.recall(); }
 
   setColor(color) { this.color = color; if (this.swarm) this.construct(this.currentName || "Object", this.count); }
-  setSize(size) { this.size = Number(size); if (this.swarm) this.swarm.material.size = 0.115 * this.size; }
-  setMode(mode) { this.mode = mode; if (this.form) { this.form.visible = mode !== "particles" && this.progress >= 1; this.form.traverse(o => { if (o.isMesh) o.material.wireframe = mode === "wireframe"; }); } if (this.swarm) { this.swarm.visible = mode !== "solid" && mode !== "wireframe"; this.swarm.material.opacity = 0.98; } }
+  setSize(size) { this.size = Number(size); if (this.swarm) this.updateBotMatrices(); }
+  setMode(mode) { this.mode = mode; if (this.form) { this.form.visible = mode !== "particles" && this.progress >= 1; this.form.traverse(o => { if (o.isMesh) o.material.wireframe = mode === "wireframe"; }); } if (this.swarm) { this.swarm.visible = mode !== "solid" && mode !== "wireframe"; if (this.cores) this.cores.visible = this.swarm.visible; } }
   pause() { this.paused = !this.paused; return this.paused; }
 
   resize() {
@@ -311,24 +337,41 @@ export class SwarmEngine {
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h);
   }
 
+
   animate() {
     this.frame = requestAnimationFrame(this.animate);
     const dt = Math.min(this.clock.getDelta(), 0.05);
-    if (!this.paused && this.swarm) {
-      this.progress = Math.min(1, this.progress + dt * 0.42);
-      const a = this.swarm.geometry.attributes.position, t = this.swarm.geometry.attributes.target;
-      const p = this.progress * this.progress * (3 - 2 * this.progress);
-      for (let i = 0; i < a.count; i++) {
-        const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
-        a.setXYZ(i, x + (t.getX(i) - x) * Math.min(1, dt * 2.6), y + (t.getY(i) - y) * Math.min(1, dt * 2.6), z + (t.getZ(i) - z) * Math.min(1, dt * 2.6));
+    if (!this.paused && this.swarm && this.targets && this.positions) {
+      this.progress = Math.min(1, this.progress + dt * (this.motionMode === "recall" ? 0.72 : 0.34));
+      const eased = this.progress * this.progress * (3 - 2 * this.progress);
+      for (let i = 0; i < this.count; i++) {
+        const k = i * 3, lag = (i % 113) / 113 * (this.motionMode === "recall" ? 0.12 : 0.22);
+        const p = THREE.MathUtils.clamp((eased - lag) / (1 - lag), 0, 1), phase = this.phases[i];
+        const sx = this.motionMode === "recall" ? this.positions[k] : this.starts[k];
+        const sy = this.motionMode === "recall" ? this.positions[k + 1] : this.starts[k + 1];
+        const sz = this.motionMode === "recall" ? this.positions[k + 2] : this.starts[k + 2];
+        const swirl = (1 - p) * (this.motionMode === "recall" ? 0.16 : 0.48), angle = phase + p * Math.PI * 2.2;
+        this.positions[k] = sx + (this.targets[k] - sx) * p + Math.cos(angle) * swirl;
+        this.positions[k + 1] = sy + (this.targets[k + 1] - sy) * p + Math.sin(angle * 1.7) * swirl;
+        this.positions[k + 2] = sz + (this.targets[k + 2] - sz) * p + Math.sin(angle) * swirl;
       }
-      a.needsUpdate = true;
+      this.updateBotMatrices();
+      if (this.progress >= 1) {
+        if (this.motionMode === "recall") {
+          this.clearForm(); this.vault.visible = true; this.motionMode = "idle";
+          if (typeof this.onRecallComplete === "function") this.onRecallComplete();
+        } else {
+          this.motionMode = "formed";
+          if (this.form) this.form.visible = this.mode !== "particles";
+          if (this.swarm) this.swarm.visible = this.mode === "particles";
+          if (this.cores) this.cores.visible = this.mode === "particles";
+        }
+      }
     }
-    if (this.form && this.progress >= 1) { this.form.visible = this.mode !== "particles"; if (this.swarm) this.swarm.visible = this.mode === "particles"; }
     if (this.vault?.visible) this.vault.rotation.y += dt * 0.06;
     this.controls.update(); this.renderer.render(this.scene, this.camera);
   }
 
-  showVault() { this.clearForm(); this.vault.visible = true; }
+  showVault() { this.clearForm(); this.vault.visible = true; this.motionMode = "idle"; if (typeof this.onRecallComplete === "function") this.onRecallComplete(); }
   dispose() { cancelAnimationFrame(this.frame); this.resizeObserver.disconnect(); this.controls.dispose(); this.renderer.dispose(); }
 }
