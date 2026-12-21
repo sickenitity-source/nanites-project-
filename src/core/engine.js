@@ -228,7 +228,7 @@ export class SwarmEngine {
 
   construct(name, requestedCount = 1800) {
     this.clearForm();
-    const count = Math.max(1, Math.min(6000, Math.floor(requestedCount)));
+    const count = Math.max(1, Math.min(12000, Math.floor(requestedCount)));
     const form = this.buildShape(name);
     this.form = form;
     const targets = this.surfaceTargets(form, count);
